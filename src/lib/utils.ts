@@ -21,14 +21,13 @@ export function sanitizeExternalUrl(url: string | null | undefined): string | nu
 
 export function formatCurrency(amount: number | null | undefined): string {
   if (amount === null || amount === undefined) return '-';
-  // Manual formatting to ensure consistent output with comma
   const absAmount = Math.abs(Math.round(amount));
-  const formatted = absAmount.toLocaleString('en-US'); // Always use comma for thousands
+  const formatted = absAmount.toLocaleString('id-ID');
   const prefix = amount < 0 ? '-Rp ' : 'Rp ';
   return prefix + formatted;
 }
 
-export function formatNumber(num: number | null | undefined, locale = 'en-US'): string {
+export function formatNumber(num: number | null | undefined, locale = 'id-ID'): string {
   if (num === null || num === undefined) return '-';
   return new Intl.NumberFormat(locale).format(num);
 }

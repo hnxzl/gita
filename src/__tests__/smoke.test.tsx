@@ -124,7 +124,7 @@ describe('Application Route & UI Smoke Tests', () => {
     render(<CurrencyInput label="Budget" onValueChange={onValueChange} />);
     const input = screen.getByLabelText(/budget/i) as HTMLInputElement;
     fireEvent.change(input, { target: { value: '500000000' } });
-    expect(input.value).toBe('500,000,000');
+    expect(input.value).toBe('500.000.000');
     expect(onValueChange).toHaveBeenCalledWith(500000000);
   });
 

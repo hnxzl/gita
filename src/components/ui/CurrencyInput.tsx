@@ -11,7 +11,7 @@ export interface CurrencyInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
 
 function formatThousands(num: number | null): string {
   if (num === null || Number.isNaN(num)) return '';
-  return Math.round(Math.max(0, num)).toLocaleString('en-US');
+  return Math.round(Math.max(0, num)).toLocaleString('id-ID');
 }
 
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(

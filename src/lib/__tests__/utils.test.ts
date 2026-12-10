@@ -4,10 +4,10 @@ import { formatCurrency, formatNumber, formatDate, formatDateTime, cn } from '..
 describe('Utility Functions', () => {
   describe('formatCurrency', () => {
     it('formats positive numbers correctly', () => {
-      // en-US locale outputs "Rp 50,000" with space and comma
-      expect(formatCurrency(50000)).toBe('Rp 50,000');
-      expect(formatCurrency(1500000)).toBe('Rp 1,500,000');
-      expect(formatCurrency(2500000000)).toBe('Rp 2,500,000,000');
+      // id-ID locale outputs "Rp 50.000" with space and dot
+      expect(formatCurrency(50000)).toBe('Rp 50.000');
+      expect(formatCurrency(1500000)).toBe('Rp 1.500.000');
+      expect(formatCurrency(2500000000)).toBe('Rp 2.500.000.000');
     });
 
     it('handles zero', () => {
@@ -15,20 +15,20 @@ describe('Utility Functions', () => {
     });
 
     it('handles negative numbers', () => {
-      expect(formatCurrency(-50000)).toBe('-Rp 50,000');
+      expect(formatCurrency(-50000)).toBe('-Rp 50.000');
     });
 
     it('handles decimal numbers', () => {
-      expect(formatCurrency(50000.5)).toBe('Rp 50,001');
+      expect(formatCurrency(50000.5)).toBe('Rp 50.001');
     });
   });
 
   describe('formatNumber', () => {
     it('formats numbers with thousand separators', () => {
-      // en-US uses comma
-      expect(formatNumber(1000)).toBe('1,000');
-      expect(formatNumber(1000000)).toBe('1,000,000');
-      expect(formatNumber(1234567)).toBe('1,234,567');
+      // id-ID uses dot
+      expect(formatNumber(1000)).toBe('1.000');
+      expect(formatNumber(1000000)).toBe('1.000.000');
+      expect(formatNumber(1234567)).toBe('1.234.567');
     });
 
     it('handles small numbers', () => {
