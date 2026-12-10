@@ -46,6 +46,24 @@ export function Settings() {
       return { ...CANONICAL_SCORECARD_WEIGHTS };
     }
   });
+  const [workspacePrefs, setWorkspacePrefs] = useState({
+    defaultPicId: registeredPics[0]?.id || 'pic-1',
+    approvalAuthority: 'admin_manager',
+    autoAssignPic: true,
+    slaDraftReviewHours: 48,
+    slaPaymentDays: 7,
+    requireContentApproval: true,
+    autoFlagOverdue: true,
+    minEngagementRate: 2.5,
+    minFollowersNano: 1000,
+    maxRateCardGapPct: 20,
+    requireComplianceCheck: true,
+    defaultPeriod: '2026-11',
+    defaultExportFormat: 'separated_csv',
+    showFinanceGateNotice: true,
+    benchmarkCpv: 115,
+    benchmarkCpe: 950,
+  });
   const {
     logs: auditLogs,
     notifications,
@@ -58,13 +76,36 @@ export function Settings() {
 
   useEffect(() => {
     let mounted = true;
+    try {
+      const rawPrefs = window.localStorage.getItem('gita:workspace-prefs-v1');
+      if (rawPrefs) {
+        setWorkspacePrefs((prev) => ({ ...prev, ...(JSON.parse(rawPrefs) as Partial<typeof prev>) }));
+      }
+    } catch { /* ignore */ }
     void fetchWorkspaceConfig<Record<string, number>>('kpi_weights').then((remote) => {
       if (!mounted || !remote || typeof remote !== 'object') return;
       setKpiWeights(remote);
       try { window.localStorage.setItem('gita:kpi-weights-v1', JSON.stringify(remote)); } catch { /* ignore */ }
     });
+    void fetchWorkspaceConfig<Record<string, unknown>>('workspace_prefs').then((remote) => {
+      if (!mounted || !remote || typeof remote !== 'object') return;
+      setWorkspacePrefs((prev) => {
+        const merged = { ...prev, ...(remote as Partial<typeof prev>) };
+        try { window.localStorage.setItem('gita:workspace-prefs-v1', JSON.stringify(merged)); } catch { /* ignore */ }
+        return merged;
+      });
+    });
     return () => { mounted = false; };
   }, []);
+
+  const saveWorkspacePrefs = (sectionLabel: string, summary: string) => {
+    try {
+      window.localStorage.setItem('gita:workspace-prefs-v1', JSON.stringify(workspacePrefs));
+    } catch { /* ignore */ }
+    void upsertWorkspaceConfig('workspace_prefs', workspacePrefs);
+    appendAudit(sectionLabel, summary);
+    toast.success(`Pengaturan ${sectionLabel} berhasil disimpan.`);
+  };
 
   const appendAudit = (section: string, summary: string, action = 'update') => {
     void recordActivity({
@@ -389,22 +430,216 @@ export function Settings() {
                 </CardContent>
               </Card>
             </div>
+          ) : activeCategory === 'assignment' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>Assignment Settings</CardTitle>
+                <CardDescription>PIC default, ownership handover, dan otoritas approval.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-espresso mb-1.5">Default PIC Handover</label>
+                    <select
+                      value={workspacePrefs.defaultPicId}
+                      onChange={(e) => setWorkspacePrefs((p) => ({ ...p, defaultPicId: e.target.value }))}
+                      className="w-full rounded-lg border border-[#CCC6BE] bg-white px-3 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-espresso"
+                    >
+                      {registeredPics.map((pic) => (
+                        <option key={pic.id} value={pic.id}>{pic.name} ({pic.role})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-espresso mb-1.5">Approval Authority</label>
+                    <select
+                      value={workspacePrefs.approvalAuthority}
+                      onChange={(e) => setWorkspacePrefs((p) => ({ ...p, approvalAuthority: e.target.value }))}
+                      className="w-full rounded-lg border border-[#CCC6BE] bg-white px-3 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-espresso"
+                    >
+                      <option value="admin_only">Admin Only</option>
+                      <option value="admin_manager">Admin &amp; Manager</option>
+                    </select>
+                  </div>
+                </div>
+                <label className="flex items-center gap-2.5 text-sm text-espresso cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workspacePrefs.autoAssignPic}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, autoAssignPic: e.target.checked }))}
+                    className="h-4 w-4 rounded border-[#CCC6BE] accent-espresso"
+                  />
+                  <span>Otomatis tetapkan PIC default saat campaign baru dibuat</span>
+                </label>
+                <div className="flex justify-end">
+                  <Button onClick={() => saveWorkspacePrefs('Assignment', `Updated PIC default (${workspacePrefs.defaultPicId}) & authority (${workspacePrefs.approvalAuthority})`)}>
+                    Simpan Pengaturan Assignment
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : activeCategory === 'workflow' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>Workflow Settings</CardTitle>
+                <CardDescription>Tahapan, deadline, SLA, dan aturan approval konten.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="SLA Review Draft Konten (Jam)"
+                    type="number"
+                    min={1}
+                    value={String(workspacePrefs.slaDraftReviewHours)}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, slaDraftReviewHours: Number(e.target.value) || 24 }))}
+                  />
+                  <Input
+                    label="SLA Settlement Pembayaran (Hari)"
+                    type="number"
+                    min={1}
+                    value={String(workspacePrefs.slaPaymentDays)}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, slaPaymentDays: Number(e.target.value) || 7 }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2.5 text-sm text-espresso cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={workspacePrefs.requireContentApproval}
+                      onChange={(e) => setWorkspacePrefs((p) => ({ ...p, requireContentApproval: e.target.checked }))}
+                      className="h-4 w-4 rounded border-[#CCC6BE] accent-espresso"
+                    />
+                    <span>Wajib approval draft konten sebelum status Posted</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm text-espresso cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={workspacePrefs.autoFlagOverdue}
+                      onChange={(e) => setWorkspacePrefs((p) => ({ ...p, autoFlagOverdue: e.target.checked }))}
+                      className="h-4 w-4 rounded border-[#CCC6BE] accent-espresso"
+                    />
+                    <span>Tandai action otomatis menjadi Overdue jika melewati tenggat</span>
+                  </label>
+                </div>
+                <div className="flex justify-end">
+                  <Button onClick={() => saveWorkspacePrefs('Workflow', `Updated SLA (draft ${workspacePrefs.slaDraftReviewHours}h, payment ${workspacePrefs.slaPaymentDays}d)`)}>
+                    Simpan Pengaturan Workflow
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : activeCategory === 'creator_rules' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>Creator Rules Settings</CardTitle>
+                <CardDescription>Parameter kualifikasi, minimum ER, dan batas selisih Rate Card.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Input
+                    label="Min Engagement Rate (%)"
+                    type="number"
+                    step="0.1"
+                    value={String(workspacePrefs.minEngagementRate)}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, minEngagementRate: Number(e.target.value) || 0 }))}
+                  />
+                  <Input
+                    label="Min Followers (Nano)"
+                    type="number"
+                    value={String(workspacePrefs.minFollowersNano)}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, minFollowersNano: Number(e.target.value) || 0 }))}
+                  />
+                  <Input
+                    label="Batas Warning Rate Card Gap (%)"
+                    type="number"
+                    value={String(workspacePrefs.maxRateCardGapPct)}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, maxRateCardGapPct: Number(e.target.value) || 0 }))}
+                  />
+                </div>
+                <label className="flex items-center gap-2.5 text-sm text-espresso cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workspacePrefs.requireComplianceCheck}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, requireComplianceCheck: e.target.checked }))}
+                    className="h-4 w-4 rounded border-[#CCC6BE] accent-espresso"
+                  />
+                  <span>Wajib lolos pemeriksaan compliance sebelum deal</span>
+                </label>
+                <div className="flex justify-end">
+                  <Button onClick={() => saveWorkspacePrefs('Creator Rules', `Updated min ER ${workspacePrefs.minEngagementRate}% & gap warning ${workspacePrefs.maxRateCardGapPct}%`)}>
+                    Simpan Creator Rules
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : activeCategory === 'dashboard' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>Dashboard &amp; Reporting Settings</CardTitle>
+                <CardDescription>Periode default, format ekspor sheet, dan tampilan gate.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label="Periode Default Reporting"
+                    value={workspacePrefs.defaultPeriod}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, defaultPeriod: e.target.value }))}
+                    placeholder="2026-11"
+                  />
+                  <div>
+                    <label className="block text-sm font-medium text-espresso mb-1.5">Format Ekspor Default</label>
+                    <select
+                      value={workspacePrefs.defaultExportFormat}
+                      onChange={(e) => setWorkspacePrefs((p) => ({ ...p, defaultExportFormat: e.target.value }))}
+                      className="w-full rounded-lg border border-[#CCC6BE] bg-white px-3 py-2 text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-espresso"
+                    >
+                      <option value="separated_csv">Separated Category CSV (F&amp;B / Beauty)</option>
+                      <option value="combined_csv">Combined Master CSV</option>
+                    </select>
+                  </div>
+                </div>
+                <label className="flex items-center gap-2.5 text-sm text-espresso cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workspacePrefs.showFinanceGateNotice}
+                    onChange={(e) => setWorkspacePrefs((p) => ({ ...p, showFinanceGateNotice: e.target.checked }))}
+                    className="h-4 w-4 rounded border-[#CCC6BE] accent-espresso"
+                  />
+                  <span>Tampilkan disclaimer DATA GATE &amp; FINANCE GATE di Dashboard</span>
+                </label>
+                <div className="flex justify-end">
+                  <Button onClick={() => saveWorkspacePrefs('Dashboard & Reporting', `Updated default period (${workspacePrefs.defaultPeriod}) & export (${workspacePrefs.defaultExportFormat})`)}>
+                    Simpan Pengaturan Reporting
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
             <Card variant="default" padding="lg">
               <CardHeader>
-                <CardTitle>{settingsCategories.find(c => c.id === activeCategory)?.label} Settings</CardTitle>
-                <CardDescription>{settingsCategories.find(c => c.id === activeCategory)?.description}</CardDescription>
+                <CardTitle>Calculation Settings</CardTitle>
+                <CardDescription>Benchmark CPV/CPE default dan aturan pembagi nol kanonik.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-espresso/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    {settingsCategories.find(c => c.id === activeCategory)?.icon}
-                  </div>
-                  <h3 className="text-lg font-medium text-espresso mb-2">Configuration unavailable</h3>
-                  <p className="text-[#6E6760]">
-                    Changes to {settingsCategories.find(c => c.id === activeCategory)?.label} are disabled until
-                    protected backend operations and audit logging are implemented.
-                  </p>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <CurrencyInput
+                    label="Benchmark Default CPV (Rp)"
+                    value={workspacePrefs.benchmarkCpv}
+                    onValueChange={(v) => setWorkspacePrefs((p) => ({ ...p, benchmarkCpv: v }))}
+                  />
+                  <CurrencyInput
+                    label="Benchmark Default CPE (Rp)"
+                    value={workspacePrefs.benchmarkCpe}
+                    onValueChange={(v) => setWorkspacePrefs((p) => ({ ...p, benchmarkCpe: v }))}
+                  />
+                </div>
+                <div className="rounded-xl border border-[#DCD7D0] bg-[#FAF8F5] p-3.5 text-xs text-[#524D47]">
+                  <strong className="text-espresso">Aturan Kanonik:</strong> Pembagi nol (Views = 0 atau Engagement = 0) otomatis menghasilkan <code className="font-mono text-espresso">N/A</code> (tidak dianggap nol) sesuai standar audit reporting.
+                </div>
+                <div className="flex justify-end">
+                  <Button onClick={() => saveWorkspacePrefs('Calculation', `Updated default benchmark CPV Rp ${workspacePrefs.benchmarkCpv} / CPE Rp ${workspacePrefs.benchmarkCpe}`)}>
+                    Simpan Parameter Kalkulasi
+                  </Button>
                 </div>
               </CardContent>
             </Card>
