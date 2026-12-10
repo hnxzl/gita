@@ -144,7 +144,7 @@ export function Handover() {
           <div className="flex flex-wrap gap-3">
             <Select placeholder="Semua Status" options={[{value:'',label:'Semua Status'},...statusOptions]} value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)} className="w-40" />
             <Select placeholder="Semua Tipe" options={[{value:'',label:'Semua Tipe'},...typeOptions]} value={typeFilter} onChange={(e)=>setTypeFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filter</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setStatusFilter(''); setTypeFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>

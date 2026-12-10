@@ -171,7 +171,7 @@ export function Content() {
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Types" options={[{value:'',label:'All Types'},...typeOptions]} value={typeFilter} onChange={(e)=>setTypeFilter(e.target.value)} className="w-40" />
             <Select placeholder="All Qualified" options={[{value:'',label:'All Qualified'},...qualifiedOptions]} value={qualifiedFilter} onChange={(e)=>setQualifiedFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setTypeFilter(''); setQualifiedFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>

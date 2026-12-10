@@ -98,7 +98,7 @@ export function Performance() {
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Periods" options={[{value:'',label:'All Periods'},...periodOptions]} value={periodFilter} onChange={(e)=>setPeriodFilter(e.target.value)} className="w-40" />
             <Select placeholder="All Platforms" options={[{value:'',label:'All Platforms'},...platformOptions]} value={platformFilter} onChange={(e)=>setPlatformFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setPlatformFilter(''); setPeriodFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>

@@ -73,7 +73,7 @@ export function SampleEffectiveness() {
           <div className="relative flex-1 max-w-md"><SearchIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-dust-grey/60" /><Input placeholder="Search samples..." value={search} onChange={(e)=>setSearch(e.target.value)} className="pl-10" /></div>
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Status" options={[{value:'',label:'All Status'},{value:'delivered',label:'Delivered'},{value:'shipped',label:'Shipped'},{value:'received',label:'Received'},{value:'pending',label:'Pending'},{value:'cancelled',label:'Cancelled'}]} value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)} className="w-36" />
-            <Button variant="outline" icon={<FilterIcon size={18} />} title="Filters">Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setStatusFilter(''); }} title="Reset">Reset</Button>
           </div>
         </div>
       </Card>

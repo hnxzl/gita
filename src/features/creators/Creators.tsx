@@ -1,5 +1,7 @@
 import { confirmDialog, toast } from '@/lib/alerts';
-import { useState, useMemo } from 'react';
+import { recordActivity } from '@/lib/activityLog';
+import { fetchWorkspaceConfig, upsertWorkspaceConfig } from '@/lib/workspaceSync';
+import { useEffect, useState, useMemo } from 'react';
 import {
   PlusIcon,
   SearchIcon,
@@ -44,7 +46,21 @@ function getStatusVariant(status: string): 'success' | 'warning' | 'danger' | 'i
   return variants[status] || 'neutral';
 }
 
+const CREATORS_STORAGE_KEY = 'gita:creators:items-v1';
+
+function loadCreators(): Creator[] {
+  try {
+    const raw = window.localStorage.getItem(CREATORS_STORAGE_KEY);
+    if (!raw) return mockCreators;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? (parsed as Creator[]) : mockCreators;
+  } catch {
+    return mockCreators;
+  }
+}
+
 export function Creators() {
+  const [creators, setCreators] = useState<Creator[]>(loadCreators);
   const [search, setSearch] = useState('');
   const [platformFilter, setPlatformFilter] = useState('');
   const [lifecycleFilter, setLifecycleFilter] = useState('');
@@ -52,26 +68,142 @@ export function Creators() {
   const [editingCreator, setEditingCreator] = useState<Creator | null>(null);
   const [viewingCreator, setViewingCreator] = useState<Creator | null>(null);
 
-  const viewCreator = (c: Creator) => { setViewingCreator(c); setIsModalOpen(true); };
-  const editCreator = (c: Creator) => { setEditingCreator(c); setIsModalOpen(true); };
+  const [platform, setPlatform] = useState('tiktok');
+  const [externalId, setExternalId] = useState('');
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [tier, setTier] = useState('silver');
+  const [lifecycle, setLifecycle] = useState('active');
+  const [collabStatus, setCollabStatus] = useState('ongoing');
+  const [source, setSource] = useState('manual');
+  const [niche, setNiche] = useState('beauty');
+  const [city, setCity] = useState('Jakarta');
+  const [profileUrl, setProfileUrl] = useState('');
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    void fetchWorkspaceConfig<Creator[]>('creators_items').then((remote) => {
+      if (!mounted || !Array.isArray(remote) || remote.length === 0) return;
+      setCreators(remote);
+      try { window.localStorage.setItem(CREATORS_STORAGE_KEY, JSON.stringify(remote)); } catch { /* ignore */ }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const updateCreators = (updater: (prev: Creator[]) => Creator[]) => {
+    setCreators((prev) => {
+      const next = updater(prev);
+      void upsertWorkspaceConfig('creators_items', next);
+      try { window.localStorage.setItem(CREATORS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  const viewCreator = (c: Creator) => { setViewingCreator(c); setEditingCreator(null); setIsModalOpen(true); };
+  const editCreator = (c: Creator) => {
+    setEditingCreator(c);
+    setViewingCreator(null);
+    setPlatform(c.platform);
+    setExternalId(c.external_creator_id || '');
+    setUsername(c.username);
+    setDisplayName(c.display_name || '');
+    setWhatsapp(c.whatsapp || '');
+    setTier(c.tier);
+    setLifecycle(c.lifecycle);
+    setCollabStatus(c.collaboration_status);
+    setSource(c.source || 'manual');
+    setNiche(c.niche || '');
+    setCity(c.city || '');
+    setProfileUrl(c.profile_url || '');
+    setNotes(c.notes || '');
+    setIsModalOpen(true);
+  };
   const deleteCreator = async (id: string) => {
     if (await confirmDialog({ title: 'Delete this creator?', icon: 'warning', confirmButtonText: 'Delete' })) {
-      toast.info(`Delete: (${id})`);
+      updateCreators((prev) => prev.filter((c) => c.id !== id));
+      void recordActivity({ section: 'Creators', action: 'delete', summary: `Deleted creator ${id}` });
+      toast.success('Creator dihapus.');
     }
   };
 
-  const filteredCreators = useMemo(() => mockCreators.filter(c => {
+  const filteredCreators = useMemo(() => creators.filter(c => {
     const matchesSearch = c.username.toLowerCase().includes(search.toLowerCase()) || c.display_name?.toLowerCase().includes(search.toLowerCase());
     const matchesPlatform = !platformFilter || c.platform === platformFilter;
     const matchesLifecycle = !lifecycleFilter || c.lifecycle === lifecycleFilter;
     return matchesSearch && matchesPlatform && matchesLifecycle;
-  }), [search, platformFilter, lifecycleFilter]);
+  }), [creators, search, platformFilter, lifecycleFilter]);
 
   const saveButtonText = editingCreator ? 'Save Changes' : 'Create Creator';
 
+  const handleSaveCreator = () => {
+    const cleanUser = username.trim().replace(/^@/, '');
+    if (!cleanUser) {
+      toast.error('Username wajib diisi.');
+      return;
+    }
+    const now = new Date().toISOString();
+    if (editingCreator) {
+      updateCreators((prev) =>
+        prev.map((c) =>
+          c.id === editingCreator.id
+            ? {
+                ...c,
+                platform: platform as Platform,
+                external_creator_id: externalId.trim() || c.external_creator_id,
+                username: cleanUser,
+                display_name: displayName.trim() || cleanUser,
+                whatsapp: whatsapp.trim() || null,
+                tier: tier as Creator['tier'],
+                lifecycle: lifecycle as Lifecycle,
+                collaboration_status: collabStatus as CollaborationStatus,
+                source: source.trim() || 'manual',
+                niche: niche.trim() || null,
+                city: city.trim() || null,
+                profile_url: profileUrl.trim() || null,
+                notes: notes.trim() || null,
+                updated_at: now,
+              }
+            : c
+        )
+      );
+      void recordActivity({ section: 'Creators', action: 'update', summary: `Updated creator @${cleanUser}` });
+      toast.success(`Creator @${cleanUser} diperbarui.`);
+    } else {
+      const newCreator: Creator = {
+        id: `cr-${Date.now()}`,
+        legacy_affiliate_id: `AFF-${String(Date.now()).slice(-4)}`,
+        platform: platform as Platform,
+        external_creator_id: externalId.trim() || `EXT-${String(Date.now()).slice(-4)}`,
+        username: cleanUser,
+        username_normalized: cleanUser.toLowerCase(),
+        display_name: displayName.trim() || cleanUser,
+        pic_id: null,
+        archived_at: null,
+        whatsapp: whatsapp.trim() || null,
+        tier: tier as Creator['tier'],
+        lifecycle: lifecycle as Lifecycle,
+        collaboration_status: collabStatus as CollaborationStatus,
+        source: source.trim() || 'manual',
+        niche: niche.trim() || null,
+        city: city.trim() || null,
+        profile_url: profileUrl.trim() || null,
+        notes: notes.trim() || null,
+        created_at: now,
+        updated_at: now,
+      };
+      updateCreators((prev) => [newCreator, ...prev]);
+      void recordActivity({ section: 'Creators', action: 'create', summary: `Created creator @${cleanUser}` });
+      toast.success(`Creator @${cleanUser} ditambahkan.`);
+    }
+    setIsModalOpen(false);
+    setEditingCreator(null);
+  };
+
   const modalFooter = [
     <Button key="cancel" variant="ghost" onClick={() => { setIsModalOpen(false); setEditingCreator(null); setViewingCreator(null); }}>Cancel</Button>,
-    (editingCreator || !viewingCreator) && <Button key="save" onClick={() => { setIsModalOpen(false); setEditingCreator(null); }}>{saveButtonText}</Button>,
+    (editingCreator || !viewingCreator) && <Button key="save" onClick={handleSaveCreator}>{saveButtonText}</Button>,
   ];
 
   const columns = [
@@ -93,7 +225,24 @@ export function Creators() {
           <h1 className="text-2xl font-bold text-espresso">Creators</h1>
           <p className="text-dust-grey/70 mt-1">Manage creator profiles and partnerships</p>
         </div>
-        <Button onClick={() => { setEditingCreator(null); setIsModalOpen(true); }} icon={<PlusIcon size={18} />}>Add Creator</Button>
+        <Button onClick={() => {
+          setEditingCreator(null);
+          setViewingCreator(null);
+          setPlatform('tiktok');
+          setExternalId('');
+          setUsername('');
+          setDisplayName('');
+          setWhatsapp('');
+          setTier('silver');
+          setLifecycle('active');
+          setCollabStatus('ongoing');
+          setSource('manual');
+          setNiche('beauty');
+          setCity('Jakarta');
+          setProfileUrl('');
+          setNotes('');
+          setIsModalOpen(true);
+        }} icon={<PlusIcon size={18} />}>Add Creator</Button>
       </div>
 
       <Card variant="default" padding="md">
@@ -102,7 +251,7 @@ export function Creators() {
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Platforms" options={[{value:'',label:'All Platforms'},...platformOptions]} value={platformFilter} onChange={(e)=>setPlatformFilter(e.target.value)} className="w-40" />
             <Select placeholder="All Lifecycle" options={[{value:'',label:'All Lifecycle'},...lifecycleOptions]} value={lifecycleFilter} onChange={(e)=>setLifecycleFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setPlatformFilter(''); setLifecycleFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>
@@ -136,24 +285,24 @@ export function Creators() {
         ) : (
           <form className="space-y-4" onSubmit={(e)=>e.preventDefault()}>
             <div className="grid grid-cols-2 gap-4">
-              <Select label="Platform" options={platformOptions} placeholder="Select platform" required />
-              <Input label="External Creator ID" placeholder="TT-12345" required />
+              <Select label="Platform" options={platformOptions} value={platform} onChange={(e) => setPlatform(e.target.value)} placeholder="Select platform" required />
+              <Input label="External Creator ID" placeholder="TT-12345" value={externalId} onChange={(e) => setExternalId(e.target.value)} required />
             </div>
-            <Input label="Username" placeholder="beautyqueen" required />
-            <Input label="Display Name" placeholder="Beauty Queen" />
-            <Input label="WhatsApp" placeholder="+628123456789" />
+            <Input label="Username" placeholder="beautyqueen" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            <Input label="Display Name" placeholder="Beauty Queen" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            <Input label="WhatsApp" placeholder="+628123456789" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
             <div className="grid grid-cols-3 gap-4">
-              <Select label="Tier" options={tierOptions} placeholder="Select tier" />
-              <Select label="Lifecycle" options={lifecycleOptions} placeholder="Select lifecycle" />
-              <Select label="Collab Status" options={collabOptions} placeholder="Select status" />
+              <Select label="Tier" options={tierOptions} value={tier} onChange={(e) => setTier(e.target.value)} placeholder="Select tier" />
+              <Select label="Lifecycle" options={lifecycleOptions} value={lifecycle} onChange={(e) => setLifecycle(e.target.value)} placeholder="Select lifecycle" />
+              <Select label="Collab Status" options={collabOptions} value={collabStatus} onChange={(e) => setCollabStatus(e.target.value)} placeholder="Select status" />
             </div>
-            <Input label="Source" placeholder="manual" />
-            <Input label="Niche" placeholder="beauty" />
-            <Input label="City" placeholder="Jakarta" />
-            <Input label="Profile URL" placeholder="https://..." />
+            <Input label="Source" placeholder="manual" value={source} onChange={(e) => setSource(e.target.value)} />
+            <Input label="Niche" placeholder="beauty" value={niche} onChange={(e) => setNiche(e.target.value)} />
+            <Input label="City" placeholder="Jakarta" value={city} onChange={(e) => setCity(e.target.value)} />
+            <Input label="Profile URL" placeholder="https://..." value={profileUrl} onChange={(e) => setProfileUrl(e.target.value)} />
             <div>
               <label className="block text-sm font-medium text-espresso mb-1.5">Notes</label>
-              <textarea className="w-full px-3 py-2 border border-dust-grey/40 rounded-lg text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-espresso" placeholder="Additional notes..." />
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 border border-dust-grey/40 rounded-lg text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-espresso" placeholder="Additional notes..." />
             </div>
           </form>
         )}

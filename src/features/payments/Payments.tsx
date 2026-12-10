@@ -111,7 +111,7 @@ export function Payments() {
           <div className="relative flex-1 max-w-md"><SearchIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-dust-grey/60" /><Input placeholder="Search payments..." value={search} onChange={(e)=>setSearch(e.target.value)} className="pl-10" /></div>
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Status" options={[{value:'',label:'All Status'},...statusOptions]} value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setStatusFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>

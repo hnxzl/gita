@@ -81,7 +81,7 @@ export function ContentIntelligence() {
             <Select placeholder="All Types" options={[{value:'',label:'All Types'},{value:'video',label:'Video'},{value:'reel',label:'Reel'},{value:'short',label:'Short'},{value:'story',label:'Story'},{value:'live',label:'Live'},{value:'post',label:'Post'}]} value={contentTypeFilter} onChange={(e)=>setContentTypeFilter(e.target.value)} className="w-36" />
             <Select placeholder="All Hooks" options={[{value:'',label:'All Hooks'},{value:'storytelling',label:'Storytelling'},{value:'ASMR',label:'ASMR'},{value:'review',label:'Review'},{value:'tutorial',label:'Tutorial'},{value:'unboxing',label:'Unboxing'},{value:'challenge',label:'Challenge'},{value:'educational',label:'Educational'}]} value={hookFilter} onChange={(e)=>setHookFilter(e.target.value)} className="w-36" />
             <Select placeholder="Organic/Paid" options={[{value:'',label:'All'},{value:'true',label:'Organic'},{value:'false',label:'Paid'}]} value={organicFilter} onChange={(e)=>setOrganicFilter(e.target.value)} className="w-36" />
-            <Button variant="outline" icon={<FilterIcon size={18} />} title="Filters">Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setContentTypeFilter(''); setHookFilter(''); setOrganicFilter(''); }} title="Reset">Reset</Button>
           </div>
         </div>
       </Card>

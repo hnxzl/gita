@@ -120,7 +120,7 @@ export function Samples() {
           <div className="flex flex-wrap gap-3">
             <Select placeholder="All Status" options={[{value:'',label:'All Status'},...statusOptions]} value={statusFilter} onChange={(e)=>setStatusFilter(e.target.value)} className="w-40" />
             <Select placeholder="COGS Status" options={[{value:'',label:'COGS Status'},...cogsStatusOptions]} value={cogsFilter} onChange={(e)=>setCogsFilter(e.target.value)} className="w-40" />
-            <Button variant="outline" icon={<FilterIcon size={18} />}>Filters</Button>
+            <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => { setSearch(''); setStatusFilter(''); setCogsFilter(''); }}>Reset</Button>
           </div>
         </div>
       </Card>
