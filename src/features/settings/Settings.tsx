@@ -185,7 +185,7 @@ export function Settings() {
         </div>
 
         <div className="lg:col-span-3">
-          {activeCategory === 'campaign' || activeCategory === 'creator_rules' ? (
+          {activeCategory === 'campaign' ? (
             <Card variant="default" padding="lg">
               <CardHeader>
                 <CardTitle>Separated Campaign &amp; Creator Sheet Categories</CardTitle>
