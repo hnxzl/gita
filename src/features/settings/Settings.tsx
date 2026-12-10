@@ -13,18 +13,13 @@ import { Badge } from '@/components/ui/Label';
 import { useSheetCategories } from '@/lib/sheetCategories';
 import { CANONICAL_SCORECARD_WEIGHTS } from '@/lib/kolCalculations';
 import { registeredPics } from '@/lib/masterOptions';
-
-interface AuditEntry {
-  id: string;
-  section: string;
-  summary: string;
-  changedAt: string;
-}
+import { recordActivity, useActivityAndNotifications } from '@/lib/activityLog';
 
 const settingsCategories = [
   { id: 'campaign', label: 'Campaign & Sheet Output', description: 'Pisah sheet creator (F&B, Beauty) & tambah campaign baru', icon: <CalendarIcon size={20} /> },
   { id: 'users', label: 'User & Role', description: 'Nama PIC, tambah/nonaktifkan user, role dan hak akses', icon: <UsersIcon size={20} /> },
   { id: 'kpi', label: 'KPI', description: 'Target, bobot, periode efektif dan approval sesuai KPI Master', icon: <TargetIcon size={20} /> },
+  { id: 'logs', label: 'Audit & Notification Log', description: 'Riwayat siapa yang mengubah data, apa yang diubah, dan log notifikasi', icon: <FileTextIcon size={20} /> },
   { id: 'assignment', label: 'Assignment', description: 'PIC, ownership, handover dan approval authority', icon: <StarIcon size={20} /> },
   { id: 'workflow', label: 'Workflow', description: 'Tahapan, deadline, SLA dan approval sesuai kontrol existing', icon: <FileTextIcon size={20} /> },
   { id: 'creator_rules', label: 'Creator Rules', description: 'Kategori, qualification dan scoring parameters', icon: <CalculatorIcon size={20} /> },
@@ -51,9 +46,13 @@ export function Settings() {
       return { ...CANONICAL_SCORECARD_WEIGHTS };
     }
   });
-  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
-    { id: 'a1', section: 'Campaign & Sheet Output', summary: 'Default separated sheets active: F&B & Beauty', changedAt: '2026-12-10 20:45' },
-  ]);
+  const {
+    logs: auditLogs,
+    notifications,
+    unreadCount,
+    markAllNotificationsRead,
+    clearReadNotifications,
+  } = useActivityAndNotifications();
 
   const totalKpiWeight = Object.values(kpiWeights).reduce((s, v) => s + v, 0);
 
@@ -67,11 +66,15 @@ export function Settings() {
     return () => { mounted = false; };
   }, []);
 
-  const appendAudit = (section: string, summary: string) => {
-    setAuditLogs((prev) => [
-      { id: `a-${Date.now()}`, section, summary, changedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') },
-      ...prev,
-    ]);
+  const appendAudit = (section: string, summary: string, action = 'update') => {
+    void recordActivity({
+      section,
+      action,
+      summary,
+      notifyTitleEn: `${section}: ${summary}`,
+      notifyTitleId: `${section}: ${summary}`,
+      notifyRoute: '/settings',
+    });
   };
 
   const visibleSettings = settingsCategories.filter(
@@ -301,9 +304,11 @@ export function Settings() {
                 <div className="border-t border-[#DCD7D0] pt-4">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6760] mb-2">Configuration Audit Trail</p>
                   <ul className="space-y-1.5 text-xs text-[#524D47]">
-                    {auditLogs.map((log) => (
+                    {auditLogs.slice(0, 8).map((log) => (
                       <li key={log.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F1EC] px-3 py-2">
-                        <span><strong className="text-espresso">{log.section}:</strong> {log.summary}</span>
+                        <span>
+                          <strong className="text-espresso">{log.actor}</strong> · <strong className="text-espresso">{log.section}:</strong> {log.summary}
+                        </span>
                         <span className="shrink-0 font-mono text-[#7A736B]">{log.changedAt}</span>
                       </li>
                     ))}
@@ -311,6 +316,79 @@ export function Settings() {
                 </div>
               </CardContent>
             </Card>
+          ) : activeCategory === 'logs' ? (
+            <div className="space-y-6">
+              <Card variant="default" padding="lg">
+                <CardHeader>
+                  <CardTitle>Audit Log Perubahan</CardTitle>
+                  <CardDescription>Mencatat siapa yang melakukan perubahan, bagian yang diubah, dan waktunya.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {auditLogs.length === 0 ? (
+                    <p className="text-sm text-[#6E6760]">Belum ada riwayat perubahan.</p>
+                  ) : (
+                    <ul className="space-y-2 text-xs">
+                      {auditLogs.map((log) => (
+                        <li key={log.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#DCD7D0] bg-[#FAF8F5] px-3.5 py-2.5">
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="neutral" size="sm">{log.section}</Badge>
+                              <span className="font-semibold text-espresso">{log.actor}</span>
+                            </div>
+                            <p className="text-[#524D47]">{log.summary}</p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[#7A736B]">{log.changedAt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card variant="default" padding="lg">
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <CardTitle>Log Notifikasi ({notifications.length})</CardTitle>
+                      <CardDescription>Riwayat notifikasi sistem &amp; status baca ({unreadCount} belum dibaca).</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {unreadCount > 0 && (
+                        <Button variant="outline" size="sm" onClick={() => markAllNotificationsRead()}>
+                          Mark all read
+                        </Button>
+                      )}
+                      {notifications.some((n) => !n.unread) && (
+                        <Button variant="ghost" size="sm" onClick={() => clearReadNotifications()}>
+                          Clear read
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {notifications.length === 0 ? (
+                    <p className="text-sm text-[#6E6760]">Tidak ada log notifikasi.</p>
+                  ) : (
+                    <ul className="space-y-2 text-xs">
+                      {notifications.map((notif) => (
+                        <li key={notif.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#DCD7D0] bg-[#FAF8F5] px-3.5 py-2.5">
+                          <div className="flex items-center gap-2.5">
+                            <Badge variant={notif.unread ? 'warning' : 'success'} size="sm">
+                              {notif.unread ? 'Unread' : 'Read'}
+                            </Badge>
+                            <span className="font-medium text-espresso">{notif.titleId}</span>
+                          </div>
+                          <span className="shrink-0 font-mono text-[#7A736B]">
+                            {notif.createdAt}{notif.readAt ? ` · dibaca ${notif.readAt}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           ) : (
             <Card variant="default" padding="lg">
               <CardHeader>

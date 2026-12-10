@@ -1,4 +1,5 @@
 import { confirmDialog, toast } from '@/lib/alerts';
+import { recordActivity } from '@/lib/activityLog';
 import { useEffect, useState, useMemo } from 'react';
 import { PlusIcon, SearchIcon, FilterIcon, EditIcon, TrashIcon, EyeIcon, MoreVerticalIcon } from '@/components/ui/Icons';
 import { Button } from '@/components/ui/Button';
@@ -188,6 +189,11 @@ export function Actions() {
         updated_at: now,
       };
       updateActions((prev) => [newAction, ...prev]);
+      void recordActivity({
+        section: 'Actions',
+        action: 'create',
+        summary: `Created action "${actionText.trim()}" for ${getCreatorLabel(creatorId.trim())}`,
+      });
       toast.success('Action created.');
     }
     setIsModalOpen(false);

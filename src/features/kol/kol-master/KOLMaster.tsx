@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@/lib/alerts';
+import { recordActivity } from '@/lib/activityLog';
 import { fetchWorkspaceConfig, upsertWorkspaceConfig } from '@/lib/workspaceSync';
 import { PlusIcon, SearchIcon, FilterIcon, EyeIcon, DownloadIcon, BarChartIcon } from '@/components/ui/Icons';
 import { Button } from '@/components/ui/Button';
@@ -705,6 +706,14 @@ export function KOLMaster() {
                   updated_at: now,
                 };
                 updateKols(prev => [newProfile, ...prev]);
+                void recordActivity({
+                  section: 'KOL Master',
+                  action: 'create',
+                  summary: `Added KOL "${name}" (${handle}, ${matchedCat?.name || niche})`,
+                  notifyTitleEn: `New KOL added: ${name} (${handle})`,
+                  notifyTitleId: `KOL baru ditambahkan: ${name} (${handle})`,
+                  notifyRoute: '/kol/kol-master',
+                });
                 toast.success(`Profil KOL "${name}" berhasil disimpan.`);
                 setNewKolName('');
                 setNewKolHandle('');
@@ -763,6 +772,11 @@ export function KOLMaster() {
                   },
                 ]);
                 toast.success('Content reporting ditambahkan & CPV/CPE dihitung ulang.');
+                void recordActivity({
+                  section: 'KOL Content Log',
+                  action: 'create',
+                  summary: `Logged content ${newLogContentId.trim()} for ${selectedKOL.name} (${newLogCampaign.trim()})`,
+                });
                 setIsAddLogOpen(false);
                 setNewLogCampaign('');
                 setNewLogContentId('');

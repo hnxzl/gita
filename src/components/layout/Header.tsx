@@ -10,6 +10,7 @@ import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from '@/co
 import { Badge } from '@/components/ui/Label';
 import { toast } from '@/lib/alerts';
 import { supabase } from '@/lib/supabase';
+import { recordActivity, useActivityAndNotifications } from '@/lib/activityLog';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -26,11 +27,13 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState(user?.name || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 'n1', titleEn: 'KOL Rate Card over Max Fee', titleId: 'Rate Card KOL melebihi Max Fee', route: '/kol/kol-master', unread: true },
-    { id: 'n2', titleEn: '2 KOLs awaiting Scorecard review', titleId: '2 KOL menunggu review Scorecard', route: '/kol/scorecard', unread: true },
-    { id: 'n3', titleEn: 'Sheet categories synced (F&B & Beauty)', titleId: 'Kategori sheet tersinkron (F&B & Beauty)', route: '/settings', unread: false },
-  ]);
+  const {
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearReadNotifications,
+  } = useActivityAndNotifications();
   const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
   const menusRef = useRef<HTMLDivElement>(null);
@@ -38,8 +41,6 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
   useEffect(() => {
     setProfileName(user?.name || '');
   }, [user?.name]);
-
-  const unreadCount = notifications.filter((n) => n.unread).length;
 
   const handleSaveProfile = async () => {
     const trimmed = profileName.trim();
@@ -58,6 +59,12 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
           throw error;
         }
       }
+      void recordActivity({
+        actor: user?.email ? `${trimmed} (${user.email})` : trimmed,
+        section: 'Account Profile',
+        action: 'update',
+        summary: `Updated display name to "${trimmed}"`,
+      });
       toast.success(t('Profile updated successfully.', 'Profil berhasil diperbarui.'));
       setIsProfileOpen(false);
     } catch {
@@ -178,34 +185,53 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
             </Button>
             {openMenu === 'notifications' && (
               <div className="absolute right-0 top-full mt-2 w-80 bg-[#FCFBF9] rounded-xl shadow-[0_12px_32px_-8px_rgba(85,57,54,0.18)] border border-[#CCC6BE] py-2">
-                <div className="flex items-center justify-between px-3 py-1">
+                <div className="flex items-center justify-between px-3 py-1 gap-2">
                   <DropdownMenuLabel className="p-0">{t('Notifications', 'Notifikasi')}</DropdownMenuLabel>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
-                      className="text-xs font-medium text-espresso hover:underline"
-                    >
-                      {t('Mark all read', 'Tandai dibaca')}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => markAllNotificationsRead()}
+                        className="text-xs font-medium text-espresso hover:underline"
+                      >
+                        {t('Mark all read', 'Tandai dibaca')}
+                      </button>
+                    )}
+                    {notifications.some((n) => !n.unread) && (
+                      <button
+                        type="button"
+                        onClick={() => clearReadNotifications()}
+                        className="text-xs text-[#6E6760] hover:text-espresso hover:underline"
+                      >
+                        {t('Clear read', 'Bersihkan')}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <DropdownMenuSeparator />
-                {notifications.map((item) => (
-                  <DropdownMenuItem
-                    key={item.id}
-                    onClick={() => {
-                      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n)));
-                      setOpenMenu(null);
-                      navigate(item.route);
-                    }}
-                  >
-                    <span className="flex items-center gap-2 text-xs">
-                      <span className={cn('h-2 w-2 rounded-full shrink-0', item.unread ? 'bg-espresso' : 'bg-transparent')} />
-                      <span>{t(item.titleEn, item.titleId)}</span>
-                    </span>
+                {notifications.length === 0 ? (
+                  <DropdownMenuItem onClick={() => setOpenMenu(null)}>
+                    <span className="text-xs text-[#6E6760]">{t('No new notifications', 'Belum ada notifikasi baru')}</span>
                   </DropdownMenuItem>
-                ))}
+                ) : (
+                  notifications.slice(0, 8).map((item) => (
+                    <DropdownMenuItem
+                      key={item.id}
+                      onClick={() => {
+                        markNotificationRead(item.id);
+                        setOpenMenu(null);
+                        navigate(item.route);
+                      }}
+                    >
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className={cn('h-2 w-2 rounded-full shrink-0', item.unread ? 'bg-espresso' : 'bg-[#CCC6BE]')} />
+                        <span className={cn(item.unread ? 'font-medium text-espresso' : 'text-[#6E6760]')}>
+                          {t(item.titleEn, item.titleId)}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))
+                )}
               </div>
             )}
           </div>

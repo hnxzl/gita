@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/Input';
 import { CurrencyInput } from '@/components/ui/CurrencyInput';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { confirmDialog, toast } from '@/lib/alerts';
+import { recordActivity } from '@/lib/activityLog';
 import {
   Select,
 } from '@/components/ui/Select';
@@ -119,6 +120,7 @@ export function CampaignPlanning() {
     });
     if (confirmed) {
       updateCampaigns((prev) => prev.filter((c) => c.id !== id));
+      void recordActivity({ section: 'Campaign Planning', action: 'archive', summary: `Archived campaign ${id}` });
       toast.info(`Campaign ${id} diarsipkan.`);
     }
   };
@@ -178,6 +180,14 @@ export function CampaignPlanning() {
         updated_at: new Date().toISOString(),
       };
       updateCampaigns((prev) => [newPlan, ...prev]);
+      void recordActivity({
+        section: 'Campaign Planning',
+        action: 'create',
+        summary: `Created campaign "${name}"`,
+        notifyTitleEn: `New campaign created: ${name}`,
+        notifyTitleId: `Campaign baru dibuat: ${name}`,
+        notifyRoute: '/kol/campaign-planning',
+      });
       toast.success('Campaign baru berhasil dibuat.');
     }
     setIsModalOpen(false);
