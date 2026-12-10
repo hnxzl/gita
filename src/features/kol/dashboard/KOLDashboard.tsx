@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from '@/lib/alerts';
+import { downloadCsvFile } from '@/lib/reportingExport';
 import {
   TrendingUpIcon,
   UsersIcon,
@@ -342,22 +345,51 @@ export function KOLDashboard() {
   const totalViews = monthlyData[monthlyData.length - 1].total_views;
   const totalEngagement = monthlyData[monthlyData.length - 1].total_engagement;
   const avgER = monthlyData[monthlyData.length - 1].avg_er;
+  const navigate = useNavigate();
+  const [lastSyncLabel, setLastSyncLabel] = useState('1371 ms server');
   const avgCPV = monthlyData[monthlyData.length - 1].avg_cpv;
   const avgCPE = monthlyData[monthlyData.length - 1].avg_cpe;
   const totalGMV = monthlyData[monthlyData.length - 1].gmv;
   const avgROAS = monthlyData[monthlyData.length - 1].roas;
+
+  const handleExportSummary = () => {
+    const csv = [
+      'Metric,Value',
+      `Total KOL,${totalKOLs}`,
+      `Active Campaigns,${activeCampaigns}`,
+      `Total Spend,${totalSpend}`,
+      `Total Views,${totalViews}`,
+      `Total Engagement,${totalEngagement}`,
+      `Avg ER (%),${avgER.toFixed(1)}`,
+      `Avg CPV,${avgCPV}`,
+      `Avg CPE,${avgCPE}`,
+      `Total GMV,${totalGMV}`,
+      `Avg ROAS,${avgROAS.toFixed(1)}x`,
+    ].join('\n');
+    downloadCsvFile(`kol-executive-overview-${periodFilter || 'all'}.csv`, csv);
+    toast.success('Ringkasan KOL Executive Overview berhasil diekspor.');
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-espresso">KOL Executive Overview</h1>
-          <p className="text-[#6E6760] mt-1">Periode {periodFilter.replace('-', '/')} · 1371 ms server · missing tidak dianggap nol.</p>
+          <p className="text-[#6E6760] mt-1">Periode {periodFilter.replace('-', '/')} · {lastSyncLabel} · missing tidak dianggap nol.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select placeholder="Periode" options={[{value:'',label:'All Periods'},...periodOptions]} value={periodFilter} onChange={(e)=>setPeriodFilter(e.target.value)} className="w-40" />
-          <Button variant="outline" icon={<RefreshCwIcon size={16} />}>Refresh</Button>
-          <Button variant="outline" icon={<DownloadIcon size={16} />}>Export</Button>
+          <Button
+            variant="outline"
+            icon={<RefreshCwIcon size={16} />}
+            onClick={() => {
+              setLastSyncLabel(`Refreshed ${new Date().toLocaleTimeString('id-ID')}`);
+              toast.success('KOL Executive Overview diperbarui.');
+            }}
+          >
+            Refresh
+          </Button>
+          <Button variant="outline" icon={<DownloadIcon size={16} />} onClick={handleExportSummary}>Export</Button>
         </div>
       </div>
 
@@ -401,7 +433,7 @@ export function KOLDashboard() {
 
       <Card variant="outlined" padding="sm" className="text-xs text-dust-grey/60">
         Observed metrics displayed for monitoring; official validated metrics require Finance reconciliation.
-        <Button variant="ghost" size="sm" className="ml-2" icon={<ArrowUpRightIcon size={10} />}>Finance Source →</Button>
+        <Button variant="ghost" size="sm" className="ml-2" icon={<ArrowUpRightIcon size={10} />} onClick={() => navigate('/kol/budget-payment')}>Finance Source →</Button>
       </Card>
     </div>
   );

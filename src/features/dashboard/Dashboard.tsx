@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   AlertTriangleIcon, XCircleIcon, AlertCircleIcon, ArrowUpRightIcon,
   PieChartIcon, RefreshCwIcon
@@ -5,6 +7,7 @@ import {
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Label';
 import { Button } from '@/components/ui/Button';
+import { toast } from '@/lib/alerts';
 import { formatCurrency } from '@/lib/utils';
 import { 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -42,7 +45,7 @@ const exceptions = [
   { type: 'COGS mapping', detail: '1 varian belum mapped', status: 'info', icon: AlertCircleIcon },
 ];
 
-function ObservedGMVCard() {
+function ObservedGMVCard({ onOpenFinance }: { onOpenFinance: () => void }) {
   return (
     <Card variant="default" padding="md" className="flex h-full flex-col justify-between border-l-4 border-l-red-500">
       <CardHeader>
@@ -59,7 +62,7 @@ function ObservedGMVCard() {
             </p>
             <Badge variant="danger" size="sm" className="mt-2.5">DATA GATE</Badge>
           </div>
-          <Button variant="ghost" size="sm" className="-ml-2" icon={<RefreshCwIcon size={14} />}>Sumber Finance →</Button>
+          <Button variant="ghost" size="sm" className="-ml-2" icon={<RefreshCwIcon size={14} />} onClick={onOpenFinance}>Sumber Finance →</Button>
         </div>
       </CardContent>
     </Card>
@@ -362,17 +365,27 @@ function LifecycleFunnel() {
 }
 
 export function Dashboard() {
+  const navigate = useNavigate();
+  const [lastRefreshed, setLastRefreshed] = useState<string>('1371 ms server');
+
+  const handleRefresh = () => {
+    setLastRefreshed(`Diperbarui ${new Date().toLocaleTimeString('id-ID')}`);
+    toast.success('Tampilan Executive Overview diperbarui.');
+  };
+
+  const handleOpenFinance = () => navigate('/budgets');
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-espresso">Executive Overview</h1>
-          <p className="text-dust-grey/70 mt-1">Periode 2026-11 · 1371 ms server · missing tidak dianggap nol.</p>
+          <p className="text-dust-grey/70 mt-1">Periode 2026-11 · {lastRefreshed} · missing tidak dianggap nol.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" icon={<RefreshCwIcon size={16} />}>Refresh Tampilan</Button>
-          <Button variant="outline" icon={<ArrowUpRightIcon size={16} />}>Buka Sheet →</Button>
-          <Button icon={<PieChartIcon size={16} />}>Sinkronkan Sumber</Button>
+          <Button variant="outline" icon={<RefreshCwIcon size={16} />} onClick={handleRefresh}>Refresh Tampilan</Button>
+          <Button variant="outline" icon={<ArrowUpRightIcon size={16} />} onClick={() => navigate('/kol/kol-master')}>Buka Sheet →</Button>
+          <Button icon={<PieChartIcon size={16} />} onClick={() => navigate('/imports')}>Sinkronkan Sumber</Button>
         </div>
       </div>
 
@@ -383,13 +396,13 @@ export function Dashboard() {
             <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
             <span className="text-sm text-espresso">DATA GATE · FINANCE GATE: Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.</span>
           </div>
-          <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />}>Sumber Finance →</Button>
+          <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />} onClick={handleOpenFinance}>Sumber Finance →</Button>
         </div>
       </Card>
 
       {/* Row 1: Main KPIs */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-        <ObservedGMVCard />
+        <ObservedGMVCard onOpenFinance={handleOpenFinance} />
         <GMVAchievementCard />
         <CMAfterMarketingCard />
       </div>
@@ -419,7 +432,7 @@ export function Dashboard() {
           <span>
             Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.
           </span>
-          <Button variant="ghost" size="sm" className="sm:ml-2" icon={<ArrowUpRightIcon size={10} />}>Sumber Finance →</Button>
+          <Button variant="ghost" size="sm" className="sm:ml-2" icon={<ArrowUpRightIcon size={10} />} onClick={handleOpenFinance}>Sumber Finance →</Button>
         </div>
       </Card>
     </div>
