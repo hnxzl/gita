@@ -1,0 +1,338 @@
+import { useEffect, useState } from 'react';
+import { toast } from '@/lib/alerts';
+import { fetchWorkspaceConfig, upsertWorkspaceConfig } from '@/lib/workspaceSync';
+import {
+  SearchIcon, FilterIcon, TargetIcon, UsersIcon, CalendarIcon, CalculatorIcon,
+  SettingsIcon, FileTextIcon, BarChartIcon, StarIcon, PlusIcon, TrashIcon,
+} from '@/components/ui/Icons';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { CurrencyInput } from '@/components/ui/CurrencyInput';
+import { Badge } from '@/components/ui/Label';
+import { useSheetCategories } from '@/lib/sheetCategories';
+import { CANONICAL_SCORECARD_WEIGHTS } from '@/lib/kolCalculations';
+import { registeredPics } from '@/lib/masterOptions';
+
+interface AuditEntry {
+  id: string;
+  section: string;
+  summary: string;
+  changedAt: string;
+}
+
+const settingsCategories = [
+  { id: 'campaign', label: 'Campaign & Sheet Output', description: 'Pisah sheet creator (F&B, Beauty) & tambah campaign baru', icon: <CalendarIcon size={20} /> },
+  { id: 'users', label: 'User & Role', description: 'Nama PIC, tambah/nonaktifkan user, role dan hak akses', icon: <UsersIcon size={20} /> },
+  { id: 'kpi', label: 'KPI', description: 'Target, bobot, periode efektif dan approval sesuai KPI Master', icon: <TargetIcon size={20} /> },
+  { id: 'assignment', label: 'Assignment', description: 'PIC, ownership, handover dan approval authority', icon: <StarIcon size={20} /> },
+  { id: 'workflow', label: 'Workflow', description: 'Tahapan, deadline, SLA dan approval sesuai kontrol existing', icon: <FileTextIcon size={20} /> },
+  { id: 'creator_rules', label: 'Creator Rules', description: 'Kategori, qualification dan scoring parameters', icon: <CalculatorIcon size={20} /> },
+  { id: 'dashboard', label: 'Dashboard & Reporting', description: 'Filter, periode, metrik yang ditampilkan dan format report', icon: <BarChartIcon size={20} /> },
+  { id: 'calculation', label: 'Calculation', description: 'Parameter tervalidasi; perubahan formula inti melalui review dan approval', icon: <SettingsIcon size={20} /> },
+];
+
+export function Settings() {
+  const [activeCategory, setActiveCategory] = useState<string>('campaign');
+  const [search, setSearch] = useState('');
+  const { categories, addCategory, removeCategory } = useSheetCategories();
+
+  const [newCampaignName, setNewCampaignName] = useState('');
+  const [newSheetName, setNewSheetName] = useState('');
+  const [newNicheKeys, setNewNicheKeys] = useState('');
+  const [newTargetCpv, setNewTargetCpv] = useState<number>(115);
+  const [newTargetCpe, setNewTargetCpe] = useState<number>(950);
+
+  const [kpiWeights, setKpiWeights] = useState<Record<string, number>>(() => {
+    try {
+      const saved = window.localStorage.getItem('gita:kpi-weights-v1');
+      return saved ? (JSON.parse(saved) as Record<string, number>) : { ...CANONICAL_SCORECARD_WEIGHTS };
+    } catch {
+      return { ...CANONICAL_SCORECARD_WEIGHTS };
+    }
+  });
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([
+    { id: 'a1', section: 'Campaign & Sheet Output', summary: 'Default separated sheets active: F&B & Beauty', changedAt: '2026-12-10 20:45' },
+  ]);
+
+  const totalKpiWeight = Object.values(kpiWeights).reduce((s, v) => s + v, 0);
+
+  useEffect(() => {
+    let mounted = true;
+    void fetchWorkspaceConfig<Record<string, number>>('kpi_weights').then((remote) => {
+      if (!mounted || !remote || typeof remote !== 'object') return;
+      setKpiWeights(remote);
+      try { window.localStorage.setItem('gita:kpi-weights-v1', JSON.stringify(remote)); } catch { /* ignore */ }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const appendAudit = (section: string, summary: string) => {
+    setAuditLogs((prev) => [
+      { id: `a-${Date.now()}`, section, summary, changedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') },
+      ...prev,
+    ]);
+  };
+
+  const visibleSettings = settingsCategories.filter(
+    (c) => c.label.toLowerCase().includes(search.toLowerCase()) || c.description.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const handleAddCampaignCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCampaignName.trim()) return;
+    addCategory({
+      name: newCampaignName,
+      sheetName: newSheetName || `KOL Reporting - ${newCampaignName.trim()}`,
+      nicheKeys: newNicheKeys ? newNicheKeys.split(',') : [newCampaignName.trim()],
+      targetCpv: newTargetCpv,
+      targetCpe: newTargetCpe,
+    });
+    toast.success(`Kategori sheet "${newCampaignName.trim()}" berhasil ditambahkan.`);
+    appendAudit('Campaign & Sheet Output', `Added sheet "${newSheetName || `KOL Reporting - ${newCampaignName.trim()}`}"`);
+    setNewCampaignName('');
+    setNewSheetName('');
+    setNewNicheKeys('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-espresso">Settings</h1>
+          <p className="text-[#6E6760] mt-1">Kelola pemisahan sheet campaign/kategori creator dan konfigurasi workspace.</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div className="relative flex-1 max-w-md">
+          <SearchIcon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8E877F]" />
+          <Input placeholder="Cari pengaturan..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => setSearch('')}>Reset</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div className="lg:col-span-1">
+          <nav className="space-y-1">
+            {visibleSettings.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => setActiveCategory(category.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-medium transition-colors
+                  ${activeCategory === category.id
+                    ? 'bg-espresso/10 text-espresso border-l-4 border-l-espresso'
+                    : 'border-transparent text-[#6E6760] hover:text-espresso hover:bg-[#F4F1EC]'}
+                `}
+              >
+                <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${activeCategory === category.id ? 'bg-espresso text-white' : 'bg-[#EFECE6] text-[#6E6760]'}`}>
+                  {category.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{category.label}</div>
+                  <div className="text-xs text-[#7A736B] truncate">{category.description}</div>
+                </div>
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="lg:col-span-3">
+          {activeCategory === 'campaign' || activeCategory === 'creator_rules' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>Separated Campaign &amp; Creator Sheet Categories</CardTitle>
+                <CardDescription>
+                  Creator F&amp;B dan Beauty otomatis dipisah ke sheet reporting masing-masing. Tambahkan campaign atau kategori baru di sini agar otomatis tersedia di KOL Master &amp; Export Sheet.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {categories.map((cat) => (
+                    <div key={cat.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#DCD7D0] bg-[#FAF8F5] p-4">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-espresso">{cat.name}</span>
+                          <Badge variant={cat.isDefault ? 'info' : 'success'} size="sm">
+                            {cat.isDefault ? 'Default' : 'Custom'}
+                          </Badge>
+                        </div>
+                        <p className="text-xs font-mono text-[#6E6760] truncate">Sheet: {cat.sheetName}</p>
+                        <p className="text-xs text-[#7A736B]">
+                          Niche tags: {cat.nicheKeys.join(', ')}
+                          {cat.targetCpv ? ` · Target CPV Rp ${cat.targetCpv}` : ''}
+                          {cat.targetCpe ? ` · Target CPE Rp ${cat.targetCpe}` : ''}
+                        </p>
+                      </div>
+                      {!cat.isDefault && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={<TrashIcon size={14} />}
+                          onClick={() => {
+                            removeCategory(cat.id);
+                            toast.info(`Kategori "${cat.name}" dihapus.`);
+                          }}
+                          aria-label={`Delete ${cat.name}`}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddCampaignCategory} className="rounded-xl border border-[#DCD7D0] bg-white p-5 space-y-4">
+                  <h3 className="text-sm font-semibold text-espresso">Tambah Campaign / Sheet Kategori Baru</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input
+                      label="Nama Campaign / Kategori"
+                      placeholder="Contoh: Ramadan Glow / Mom & Baby"
+                      value={newCampaignName}
+                      onChange={(e) => setNewCampaignName(e.target.value)}
+                      required
+                    />
+                    <Input
+                      label="Nama Tab Sheet Output"
+                      placeholder="Contoh: KOL Reporting - Ramadan Glow"
+                      value={newSheetName}
+                      onChange={(e) => setNewSheetName(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Input
+                      label="Niche Tags (pisahkan koma)"
+                      placeholder="parenting, lifestyle"
+                      value={newNicheKeys}
+                      onChange={(e) => setNewNicheKeys(e.target.value)}
+                    />
+                    <CurrencyInput
+                      label="Target CPV"
+                      value={newTargetCpv}
+                      onValueChange={setNewTargetCpv}
+                    />
+                    <CurrencyInput
+                      label="Target CPE"
+                      value={newTargetCpe}
+                      onValueChange={setNewTargetCpe}
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <Button type="submit" icon={<PlusIcon size={16} />}>
+                      Tambah Campaign Sheet
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          ) : activeCategory === 'kpi' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Scorecard &amp; KPI Weights</CardTitle>
+                    <CardDescription>Total bobot scorecard wajib tepat 100% sebelum disimpan.</CardDescription>
+                  </div>
+                  <Badge variant={totalKpiWeight === 100 ? 'success' : 'danger'} size="sm">
+                    Total Bobot: {totalKpiWeight}%
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {Object.entries(kpiWeights).map(([key, val]) => (
+                    <Input
+                      key={key}
+                      label={`${key} (%)`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={val}
+                      onChange={(e) => setKpiWeights((prev) => ({ ...prev, [key]: Number(e.target.value) || 0 }))}
+                    />
+                  ))}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const reset = { ...CANONICAL_SCORECARD_WEIGHTS };
+                      setKpiWeights(reset);
+                      void upsertWorkspaceConfig('kpi_weights', reset);
+                      try { window.localStorage.setItem('gita:kpi-weights-v1', JSON.stringify(reset)); } catch { /* ignore */ }
+                      toast.info('Bobot KPI dikembalikan ke nilai kanonik.');
+                    }}
+                  >
+                    Reset Kanonik
+                  </Button>
+                  <Button
+                    disabled={totalKpiWeight !== 100}
+                    onClick={() => {
+                      void upsertWorkspaceConfig('kpi_weights', kpiWeights);
+                      try { window.localStorage.setItem('gita:kpi-weights-v1', JSON.stringify(kpiWeights)); } catch { /* ignore */ }
+                      appendAudit('KPI Weights', `Updated scorecard weights (total ${totalKpiWeight}%)`);
+                      toast.success('Bobot KPI divalidasi (100%) dan disimpan.');
+                    }}
+                  >
+                    Save KPI Weights
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : activeCategory === 'users' ? (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>User, PIC &amp; Role Directory</CardTitle>
+                <CardDescription>Daftar PIC aktif yang otomatis muncul pada form assignment di seluruh modul.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {registeredPics.map((pic) => (
+                    <div key={pic.id} className="flex items-center justify-between rounded-xl border border-[#DCD7D0] bg-[#FAF8F5] p-3.5">
+                      <div>
+                        <p className="font-medium text-espresso">{pic.name}</p>
+                        <p className="text-xs text-[#6E6760]">{pic.id} · {pic.role}</p>
+                      </div>
+                      <Badge variant="success" size="sm">Active</Badge>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t border-[#DCD7D0] pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#6E6760] mb-2">Configuration Audit Trail</p>
+                  <ul className="space-y-1.5 text-xs text-[#524D47]">
+                    {auditLogs.map((log) => (
+                      <li key={log.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#F4F1EC] px-3 py-2">
+                        <span><strong className="text-espresso">{log.section}:</strong> {log.summary}</span>
+                        <span className="shrink-0 font-mono text-[#7A736B]">{log.changedAt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card variant="default" padding="lg">
+              <CardHeader>
+                <CardTitle>{settingsCategories.find(c => c.id === activeCategory)?.label} Settings</CardTitle>
+                <CardDescription>{settingsCategories.find(c => c.id === activeCategory)?.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 bg-espresso/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    {settingsCategories.find(c => c.id === activeCategory)?.icon}
+                  </div>
+                  <h3 className="text-lg font-medium text-espresso mb-2">Configuration unavailable</h3>
+                  <p className="text-[#6E6760]">
+                    Changes to {settingsCategories.find(c => c.id === activeCategory)?.label} are disabled until
+                    protected backend operations and audit logging are implemented.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
