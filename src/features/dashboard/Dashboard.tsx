@@ -369,6 +369,16 @@ export function Dashboard() {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [lastRefreshed, setLastRefreshed] = useState<string>('1371 ms server');
+  const showFinanceGate = (() => {
+    try {
+      const raw = window.localStorage.getItem('gita:workspace-prefs-v1');
+      if (!raw) return true;
+      const parsed = JSON.parse(raw) as { showFinanceGateNotice?: boolean };
+      return parsed.showFinanceGateNotice !== false;
+    } catch {
+      return true;
+    }
+  })();
 
   const handleRefresh = () => {
     setLastRefreshed(`${t('Updated', 'Diperbarui')} ${new Date().toLocaleTimeString('id-ID')}`);
@@ -392,15 +402,17 @@ export function Dashboard() {
       </div>
 
       {/* Alert Banner */}
-      <Card variant="outlined" padding="sm" className="border-amber-300/90 bg-amber-50/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
-            <span className="text-sm text-espresso">{t('DATA GATE · FINANCE GATE: Observed GMV is shown for monitoring; official Valid GMV and CM are not actual until Finance reconciliation.', 'DATA GATE · FINANCE GATE: Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.')}</span>
+      {showFinanceGate && (
+        <Card variant="outlined" padding="sm" className="border-amber-300/90 bg-amber-50/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
+              <span className="text-sm text-espresso">{t('DATA GATE · FINANCE GATE: Observed GMV is shown for monitoring; official Valid GMV and CM are not actual until Finance reconciliation.', 'DATA GATE · FINANCE GATE: Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.')}</span>
+            </div>
+            <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />} onClick={handleOpenFinance}>{t('Finance Source →', 'Sumber Finance →')}</Button>
           </div>
-          <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />} onClick={handleOpenFinance}>{t('Finance Source →', 'Sumber Finance →')}</Button>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {/* Row 1: Main KPIs */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">

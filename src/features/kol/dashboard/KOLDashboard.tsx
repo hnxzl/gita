@@ -349,6 +349,16 @@ export function KOLDashboard() {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const [lastSyncLabel, setLastSyncLabel] = useState('1371 ms server');
+  const showFinanceGate = (() => {
+    try {
+      const raw = window.localStorage.getItem('gita:workspace-prefs-v1');
+      if (!raw) return true;
+      const parsed = JSON.parse(raw) as { showFinanceGateNotice?: boolean };
+      return parsed.showFinanceGateNotice !== false;
+    } catch {
+      return true;
+    }
+  })();
   const avgCPV = monthlyData[monthlyData.length - 1].avg_cpv;
   const avgCPE = monthlyData[monthlyData.length - 1].avg_cpe;
   const totalGMV = monthlyData[monthlyData.length - 1].gmv;
@@ -395,14 +405,16 @@ export function KOLDashboard() {
         </div>
       </div>
 
-      <Card variant="outlined" padding="sm" className="border-amber-300/90 bg-amber-50/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
-            <span className="text-sm text-espresso">DATA GATE: Observed metrics displayed for monitoring; official validated metrics require Finance reconciliation.</span>
+      {showFinanceGate && (
+        <Card variant="outlined" padding="sm" className="border-amber-300/90 bg-amber-50/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
+              <span className="text-sm text-espresso">{t('DATA GATE: Observed metrics displayed for monitoring; official validated metrics require Finance reconciliation.', 'DATA GATE: Metrik observed ditampilkan untuk monitoring; metrik valid resmi memerlukan rekonsiliasi Finance.')}</span>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <KPICard label="Total KOL" value={totalKOLs} icon={<UsersIcon size={20} />} status="normal" />
@@ -434,8 +446,8 @@ export function KOLDashboard() {
       </div>
 
       <Card variant="outlined" padding="sm" className="text-xs text-dust-grey/60">
-        Observed metrics displayed for monitoring; official validated metrics require Finance reconciliation.
-        <Button variant="ghost" size="sm" className="ml-2" icon={<ArrowUpRightIcon size={10} />} onClick={() => navigate('/kol/budget-payment')}>Finance Source →</Button>
+        {t('Observed metrics displayed for monitoring; official validated metrics require Finance reconciliation.', 'Metrik observed ditampilkan untuk monitoring; metrik valid resmi memerlukan rekonsiliasi Finance.')}
+        <Button variant="ghost" size="sm" className="ml-2" icon={<ArrowUpRightIcon size={10} />} onClick={() => navigate('/kol/budget-payment')}>{t('Finance Source →', 'Sumber Finance →')}</Button>
       </Card>
     </div>
   );
