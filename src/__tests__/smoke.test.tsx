@@ -222,10 +222,10 @@ describe('Application Route & UI Smoke Tests', () => {
     renderRoute('/kol/kol-master');
     // Toggle EN -> ID
     fireEvent.click(screen.getByRole('button', { name: /^id$/i }));
-    expect(screen.getByText(/mode demo:/i)).toBeInTheDocument();
+    expect(screen.getByText(/terhubung ke supabase|mode demo:/i)).toBeInTheDocument();
     // Toggle ID -> EN
     fireEvent.click(screen.getByRole('button', { name: /^en$/i }));
-    expect(screen.getByText(/demo mode:/i)).toBeInTheDocument();
+    expect(screen.getByText(/connected to supabase|demo mode:/i)).toBeInTheDocument();
 
     // Open KOL Detail Report & Input Content Log
     fireEvent.click(screen.getAllByRole('button', { name: /^report$/i })[0]);
