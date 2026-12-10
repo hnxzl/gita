@@ -119,6 +119,24 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
         </div>
 
         <div ref={menusRef} className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          {Boolean(user && import.meta.env.VITE_SUPABASE_URL) && (
+            <div className="group relative flex items-center">
+              <span
+                tabIndex={0}
+                aria-label={t('Connected to Supabase', 'Terhubung ke Supabase')}
+                className="inline-flex h-7 w-7 cursor-default items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              >
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              </span>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-lg border border-emerald-200 bg-[#FCFBF9] px-2.5 py-1 text-xs font-medium text-emerald-800 opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                {t('Connected to Supabase', 'Terhubung ke Supabase')}
+              </span>
+            </div>
+          )}
+
           <div className="inline-flex items-center rounded-lg border border-[#D5D0C9] bg-[#F4F1EC] p-0.5 text-xs font-semibold" role="group" aria-label="Language">
             <button
               type="button"
