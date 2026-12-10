@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import type { ComponentType } from 'react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/lib/i18n';
 import {
   DashboardIcon,
   UsersIcon,
@@ -21,6 +22,7 @@ import { Badge } from '@/components/ui/Label';
 
 interface NavItem {
   label: string;
+  labelId: string;
   path: string;
   icon: ComponentType<{ size?: number; className?: string }>;
   badge?: string | number;
@@ -28,33 +30,33 @@ interface NavItem {
 }
 
 const affiliateNavigation: NavItem[] = [
-  { label: 'Dashboard', path: '/dashboard', icon: DashboardIcon },
-  { label: 'Creators', path: '/creators', icon: UsersIcon },
-  { label: 'Campaigns', path: '/campaigns', icon: TargetIcon },
-  { label: 'Performance', path: '/performance', icon: TrendingUpIcon },
-  { label: 'Actions', path: '/actions', icon: ClipboardListIcon },
-  { label: 'Content', path: '/content', icon: FileTextIcon },
-  { label: 'Samples', path: '/samples', icon: PackageIcon },
-  { label: 'Budgets', path: '/budgets', icon: DollarSignIcon },
-  { label: 'Payments', path: '/payments', icon: CreditCardIcon },
-  { label: 'KPIs', path: '/kpi', icon: BarChartIcon },
-  { label: 'Imports', path: '/imports', icon: DatabaseIcon },
-  { label: 'Settings', path: '/settings', icon: SettingsIcon, roles: ['admin'] },
-  { label: 'Handover', path: '/handover', icon: ClipboardListIcon },
+  { label: 'Dashboard', labelId: 'Dasbor', path: '/dashboard', icon: DashboardIcon },
+  { label: 'Creators', labelId: 'Kreator', path: '/creators', icon: UsersIcon },
+  { label: 'Campaigns', labelId: 'Kampanye', path: '/campaigns', icon: TargetIcon },
+  { label: 'Performance', labelId: 'Performa', path: '/performance', icon: TrendingUpIcon },
+  { label: 'Actions', labelId: 'Tindakan', path: '/actions', icon: ClipboardListIcon },
+  { label: 'Content', labelId: 'Konten', path: '/content', icon: FileTextIcon },
+  { label: 'Samples', labelId: 'Sampel', path: '/samples', icon: PackageIcon },
+  { label: 'Budgets', labelId: 'Anggaran', path: '/budgets', icon: DollarSignIcon },
+  { label: 'Payments', labelId: 'Pembayaran', path: '/payments', icon: CreditCardIcon },
+  { label: 'KPIs', labelId: 'KPI', path: '/kpi', icon: BarChartIcon },
+  { label: 'Imports', labelId: 'Impor Data', path: '/imports', icon: DatabaseIcon },
+  { label: 'Settings', labelId: 'Pengaturan', path: '/settings', icon: SettingsIcon, roles: ['admin'] },
+  { label: 'Handover', labelId: 'Serah Terima', path: '/handover', icon: ClipboardListIcon },
 ];
 
 const kolNavigation: NavItem[] = [
-  { label: 'Dashboard', path: '/kol/dashboard', icon: DashboardIcon },
-  { label: 'Campaign Planning', path: '/kol/campaign-planning', icon: TargetIcon },
-  { label: 'KOL Master & Audience', path: '/kol/kol-master', icon: UsersIcon },
-  { label: 'Selection & Approval', path: '/kol/selection-approval', icon: ClipboardListIcon },
-  { label: 'Campaign Pipeline', path: '/kol/pipeline', icon: TargetIcon },
-  { label: 'Budget & Payment', path: '/kol/budget-payment', icon: DollarSignIcon },
-  { label: 'Content Performance', path: '/kol/content-performance', icon: FileTextIcon },
-  { label: 'Monitoring', path: '/kol/monitoring', icon: TrendingUpIcon },
-  { label: 'Scorecard', path: '/kol/scorecard', icon: BarChartIcon },
-  { label: 'Leader & Strategist', path: '/kol/leader-strategist', icon: SettingsIcon },
-  { label: 'Benchmark', path: '/kol/benchmark', icon: TargetIcon },
+  { label: 'Dashboard', labelId: 'Dasbor', path: '/kol/dashboard', icon: DashboardIcon },
+  { label: 'Campaign Planning', labelId: 'Perencanaan Kampanye', path: '/kol/campaign-planning', icon: TargetIcon },
+  { label: 'KOL Master & Audience', labelId: 'Master KOL & Audiens', path: '/kol/kol-master', icon: UsersIcon },
+  { label: 'Selection & Approval', labelId: 'Seleksi & Persetujuan', path: '/kol/selection-approval', icon: ClipboardListIcon },
+  { label: 'Campaign Pipeline', labelId: 'Pipeline Kampanye', path: '/kol/pipeline', icon: TargetIcon },
+  { label: 'Budget & Payment', labelId: 'Anggaran & Pembayaran', path: '/kol/budget-payment', icon: DollarSignIcon },
+  { label: 'Content Performance', labelId: 'Performa Konten', path: '/kol/content-performance', icon: FileTextIcon },
+  { label: 'Monitoring', labelId: 'Pemantauan', path: '/kol/monitoring', icon: TrendingUpIcon },
+  { label: 'Scorecard', labelId: 'Kartu Skor', path: '/kol/scorecard', icon: BarChartIcon },
+  { label: 'Leader & Strategist', labelId: 'Leader & Strategist', path: '/kol/leader-strategist', icon: SettingsIcon },
+  { label: 'Benchmark', labelId: 'Tolok Ukur', path: '/kol/benchmark', icon: TargetIcon },
 ];
 
 interface SidebarProps {
@@ -69,12 +71,13 @@ interface SidebarProps {
 
 export function Sidebar({ isCollapsed, isMobileMenuOpen, onToggle, onNavigate, currentModule, onModuleSwitch, userRole }: SidebarProps) {
   const location = useLocation();
+  const { t } = useLanguage();
   const baseNavigation = currentModule === 'kol' ? kolNavigation : affiliateNavigation;
   const navigation = baseNavigation.filter((item) => !item.roles || (userRole ? item.roles.includes(userRole) : false));
-  const moduleLabel = currentModule === 'kol' ? 'KOL Reporting' : 'Affiliate Reporting';
+  const moduleLabel = currentModule === 'kol' ? t('KOL Reporting', 'Laporan KOL') : t('Affiliate Reporting', 'Laporan Afiliasi');
   const ModuleIcon = currentModule === 'kol' ? TargetIcon : UsersIcon;
   const otherModule = currentModule === 'kol' ? 'affiliate' : 'kol';
-  const otherModuleLabel = otherModule === 'kol' ? 'KOL Reporting' : 'Affiliate Reporting';
+  const otherModuleLabel = otherModule === 'kol' ? t('KOL Reporting', 'Laporan KOL') : t('Affiliate Reporting', 'Laporan Afiliasi');
   const OtherModuleIcon = otherModule === 'kol' ? TargetIcon : UsersIcon;
 
   return (
@@ -149,12 +152,12 @@ export function Sidebar({ isCollapsed, isMobileMenuOpen, onToggle, onNavigate, c
                     isCollapsed && 'justify-center px-2'
                   )}
                   aria-current={isActive ? 'page' : undefined}
-                  title={isCollapsed ? item.label : undefined}
+                  title={isCollapsed ? t(item.label, item.labelId) : undefined}
                 >
                   <Icon size={19} className={cn('flex-shrink-0', isActive ? 'text-espresso' : 'text-[#7A736B]')} />
                   {!isCollapsed && (
                     <>
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <span className="flex-1 truncate">{t(item.label, item.labelId)}</span>
                       {item.badge && <Badge variant="info" size="sm">{item.badge}</Badge>}
                     </>
                   )}

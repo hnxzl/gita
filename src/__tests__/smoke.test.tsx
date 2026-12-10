@@ -220,12 +220,12 @@ describe('Application Route & UI Smoke Tests', () => {
 
   it('tests Header EN/ID toggle and KOL Master Input Content Log flow', () => {
     renderRoute('/kol/kol-master');
-    // Toggle EN -> ID
+    // Toggle EN -> ID (Sidebar & Header translate immediately)
     fireEvent.click(screen.getByRole('button', { name: /^id$/i }));
-    expect(screen.getByText(/terhubung ke supabase|mode demo:/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /dasbor/i })).toBeInTheDocument();
     // Toggle ID -> EN
     fireEvent.click(screen.getByRole('button', { name: /^en$/i }));
-    expect(screen.getByText(/connected to supabase|demo mode:/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
 
     // Open KOL Detail Report & Input Content Log
     fireEvent.click(screen.getAllByRole('button', { name: /^report$/i })[0]);

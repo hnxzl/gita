@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { Badge } from '@/components/ui/Label';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/lib/alerts';
+import { useLanguage } from '@/lib/i18n';
 import { formatCurrency } from '@/lib/utils';
 import { 
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -366,11 +367,12 @@ function LifecycleFunnel() {
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [lastRefreshed, setLastRefreshed] = useState<string>('1371 ms server');
 
   const handleRefresh = () => {
-    setLastRefreshed(`Diperbarui ${new Date().toLocaleTimeString('id-ID')}`);
-    toast.success('Tampilan Executive Overview diperbarui.');
+    setLastRefreshed(`${t('Updated', 'Diperbarui')} ${new Date().toLocaleTimeString('id-ID')}`);
+    toast.success(t('Executive Overview refreshed.', 'Tampilan Executive Overview diperbarui.'));
   };
 
   const handleOpenFinance = () => navigate('/budgets');
@@ -379,13 +381,13 @@ export function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-espresso">Executive Overview</h1>
-          <p className="text-dust-grey/70 mt-1">Periode 2026-11 · {lastRefreshed} · missing tidak dianggap nol.</p>
+          <h1 className="text-2xl font-bold text-espresso">{t('Executive Overview', 'Ringkasan Eksekutif')}</h1>
+          <p className="text-dust-grey/70 mt-1">{t(`Period 2026-11 · ${lastRefreshed} · missing is not treated as zero.`, `Periode 2026-11 · ${lastRefreshed} · missing tidak dianggap nol.`)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" icon={<RefreshCwIcon size={16} />} onClick={handleRefresh}>Refresh Tampilan</Button>
-          <Button variant="outline" icon={<ArrowUpRightIcon size={16} />} onClick={() => navigate('/kol/kol-master')}>Buka Sheet →</Button>
-          <Button icon={<PieChartIcon size={16} />} onClick={() => navigate('/imports')}>Sinkronkan Sumber</Button>
+          <Button variant="outline" icon={<RefreshCwIcon size={16} />} onClick={handleRefresh}>{t('Refresh View', 'Refresh Tampilan')}</Button>
+          <Button variant="outline" icon={<ArrowUpRightIcon size={16} />} onClick={() => navigate('/kol/kol-master')}>{t('Open Sheet →', 'Buka Sheet →')}</Button>
+          <Button icon={<PieChartIcon size={16} />} onClick={() => navigate('/imports')}>{t('Sync Source', 'Sinkronkan Sumber')}</Button>
         </div>
       </div>
 
@@ -394,9 +396,9 @@ export function Dashboard() {
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5">
             <AlertTriangleIcon size={18} className="shrink-0 text-amber-600" />
-            <span className="text-sm text-espresso">DATA GATE · FINANCE GATE: Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.</span>
+            <span className="text-sm text-espresso">{t('DATA GATE · FINANCE GATE: Observed GMV is shown for monitoring; official Valid GMV and CM are not actual until Finance reconciliation.', 'DATA GATE · FINANCE GATE: Observed GMV ditampilkan untuk monitoring; official Valid GMV dan CM belum boleh dinyatakan actual sebelum rekonsiliasi Finance.')}</span>
           </div>
-          <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />} onClick={handleOpenFinance}>Sumber Finance →</Button>
+          <Button variant="ghost" size="sm" className="shrink-0" icon={<ArrowUpRightIcon size={14} />} onClick={handleOpenFinance}>{t('Finance Source →', 'Sumber Finance →')}</Button>
         </div>
       </Card>
 

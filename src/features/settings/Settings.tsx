@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from '@/lib/alerts';
+import { useLanguage } from '@/lib/i18n';
 import { fetchWorkspaceConfig, upsertWorkspaceConfig } from '@/lib/workspaceSync';
 import {
   SearchIcon, FilterIcon, TargetIcon, UsersIcon, CalendarIcon, CalculatorIcon,
@@ -28,6 +29,7 @@ const settingsCategories = [
 ];
 
 export function Settings() {
+  const { t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState<string>('campaign');
   const [search, setSearch] = useState('');
   const { categories, addCategory, removeCategory } = useSheetCategories();
@@ -143,18 +145,18 @@ export function Settings() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-espresso">Settings</h1>
-          <p className="text-[#6E6760] mt-1">Kelola pemisahan sheet campaign/kategori creator dan konfigurasi workspace.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-espresso">{t('Settings', 'Pengaturan')}</h1>
+          <p className="text-[#6E6760] mt-1">{t('Manage campaign/creator sheet separation and workspace configuration.', 'Kelola pemisahan sheet campaign/kategori creator dan konfigurasi workspace.')}</p>
         </div>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="relative flex-1 max-w-md">
           <SearchIcon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8E877F]" />
-          <Input placeholder="Cari pengaturan..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <Input placeholder={t('Search settings...', 'Cari pengaturan...')} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => setSearch('')}>Reset</Button>
+          <Button variant="outline" icon={<FilterIcon size={18} />} onClick={() => setSearch('')}>{t('Reset', 'Atur Ulang')}</Button>
         </div>
       </div>
 

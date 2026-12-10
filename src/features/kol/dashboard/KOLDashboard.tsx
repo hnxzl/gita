@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/lib/alerts';
+import { useLanguage } from '@/lib/i18n';
 import { downloadCsvFile } from '@/lib/reportingExport';
 import {
   TrendingUpIcon,
@@ -346,6 +347,7 @@ export function KOLDashboard() {
   const totalEngagement = monthlyData[monthlyData.length - 1].total_engagement;
   const avgER = monthlyData[monthlyData.length - 1].avg_er;
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [lastSyncLabel, setLastSyncLabel] = useState('1371 ms server');
   const avgCPV = monthlyData[monthlyData.length - 1].avg_cpv;
   const avgCPE = monthlyData[monthlyData.length - 1].avg_cpe;
@@ -374,22 +376,22 @@ export function KOLDashboard() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-espresso">KOL Executive Overview</h1>
-          <p className="text-[#6E6760] mt-1">Periode {periodFilter.replace('-', '/')} · {lastSyncLabel} · missing tidak dianggap nol.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-espresso">{t('KOL Executive Overview', 'Ringkasan Eksekutif KOL')}</h1>
+          <p className="text-[#6E6760] mt-1">{t(`Period ${periodFilter.replace('-', '/')} · ${lastSyncLabel} · missing is not treated as zero.`, `Periode ${periodFilter.replace('-', '/')} · ${lastSyncLabel} · missing tidak dianggap nol.`)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Select placeholder="Periode" options={[{value:'',label:'All Periods'},...periodOptions]} value={periodFilter} onChange={(e)=>setPeriodFilter(e.target.value)} className="w-40" />
+          <Select placeholder={t('Period', 'Periode')} options={[{value:'',label:t('All Periods', 'Semua Periode')},...periodOptions]} value={periodFilter} onChange={(e)=>setPeriodFilter(e.target.value)} className="w-40" />
           <Button
             variant="outline"
             icon={<RefreshCwIcon size={16} />}
             onClick={() => {
-              setLastSyncLabel(`Refreshed ${new Date().toLocaleTimeString('id-ID')}`);
-              toast.success('KOL Executive Overview diperbarui.');
+              setLastSyncLabel(`${t('Refreshed', 'Diperbarui')} ${new Date().toLocaleTimeString('id-ID')}`);
+              toast.success(t('KOL Executive Overview refreshed.', 'KOL Executive Overview diperbarui.'));
             }}
           >
-            Refresh
+            {t('Refresh', 'Segarkan')}
           </Button>
-          <Button variant="outline" icon={<DownloadIcon size={16} />} onClick={handleExportSummary}>Export</Button>
+          <Button variant="outline" icon={<DownloadIcon size={16} />} onClick={handleExportSummary}>{t('Export', 'Ekspor')}</Button>
         </div>
       </div>
 

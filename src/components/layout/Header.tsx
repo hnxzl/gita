@@ -95,10 +95,10 @@ export function Header({ onMenuClick, user, isMobileMenuOpen, currentModule, onM
     }
   };
 
-  const moduleLabel = currentModule === 'kol' ? 'KOL Reporting' : 'Affiliate Reporting';
+  const moduleLabel = currentModule === 'kol' ? t('KOL Reporting', 'Laporan KOL') : t('Affiliate Reporting', 'Laporan Afiliasi');
   const ModuleIcon = currentModule === 'kol' ? TargetIcon : UsersIcon;
   const otherModule = currentModule === 'kol' ? 'affiliate' : 'kol';
-  const otherModuleLabel = otherModule === 'kol' ? 'KOL Reporting' : 'Affiliate Reporting';
+  const otherModuleLabel = otherModule === 'kol' ? t('KOL Reporting', 'Laporan KOL') : t('Affiliate Reporting', 'Laporan Afiliasi');
   const OtherModuleIcon = otherModule === 'kol' ? TargetIcon : UsersIcon;
 
   return (
