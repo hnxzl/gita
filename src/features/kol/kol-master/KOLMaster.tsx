@@ -159,10 +159,10 @@ export function KOLMaster() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newKolName, setNewKolName] = useState('');
   const [newKolHandle, setNewKolHandle] = useState('');
-  const [newKolPlatform, setNewKolPlatform] = useState<string>('TikTok');
+  const [newKolPlatform, setNewKolPlatform] = useState<string>('tiktok');
   const [newKolCategoryId, setNewKolCategoryId] = useState<string>(categories[0]?.id || 'fnb');
-  const [newKolTier, setNewKolTier] = useState<string>('Macro');
-  const [newKolRateCard, setNewKolRateCard] = useState<number>(0);
+  const [newKolTier, setNewKolTier] = useState<string>('macro');
+  const [newKolRateCard, setNewKolRateCard] = useState<number | null>(null);
   const [isSheetPreviewOpen, setIsSheetPreviewOpen] = useState(false);
   const [activeSheetTab, setActiveSheetTab] = useState<string>(categories[0]?.id || 'fnb');
 
@@ -675,9 +675,10 @@ export function KOLMaster() {
                 const matchedCat = categories.find(c => c.id === newKolCategoryId) || categories[0];
                 const niche = matchedCat?.nicheKeys[0] || matchedCat?.name || 'Beauty';
                 const now = new Date().toISOString();
+                const rateCardFee = newKolRateCard ?? 0;
                 const newProfile: KOLMasterType = {
                   id: `kol-local-${Date.now()}`,
-                  kol_id: `KOL-${String(kols.length + 1).padStart(3, '0')}`,
+                  kol_id: `KOL-${String(Date.now()).slice(-4)}`,
                   name,
                   handle,
                   platform: (newKolPlatform.toLowerCase() as KOLMasterType['platform']) || 'tiktok',
@@ -692,9 +693,9 @@ export function KOLMaster() {
                   avg_shares: 20,
                   avg_saves: 35,
                   engagement_rate: 4.0,
-                  rate_card_fee: newKolRateCard,
-                  rate_card_cpv: newKolRateCard > 0 ? Math.round(newKolRateCard / 15000) : 0,
-                  rate_card_cpe: newKolRateCard > 0 ? Math.round(newKolRateCard / 700) : 0,
+                  rate_card_fee: rateCardFee,
+                  rate_card_cpv: rateCardFee > 0 ? Math.round(rateCardFee / 15000) : 0,
+                  rate_card_cpe: rateCardFee > 0 ? Math.round(rateCardFee / 700) : 0,
                   gender: 'female',
                   age_group: '18-24',
                   compliance_status: 'compliant',
@@ -707,7 +708,7 @@ export function KOLMaster() {
                 toast.success(`Profil KOL "${name}" berhasil disimpan.`);
                 setNewKolName('');
                 setNewKolHandle('');
-                setNewKolRateCard(0);
+                setNewKolRateCard(null);
                 setIsAddOpen(false);
               }}
             >

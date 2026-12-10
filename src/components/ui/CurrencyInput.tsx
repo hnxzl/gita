@@ -5,7 +5,7 @@ export interface CurrencyInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
   label?: string;
   error?: string;
   helperText?: string;
-  value?: number;
+  value?: number | null;
   onValueChange?: (value: number) => void;
 }
 
